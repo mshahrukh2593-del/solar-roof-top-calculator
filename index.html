@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SolarScope">
+  <meta name="theme-color" content="#edf4ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#07120c" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no">
+  <title>SolarScope</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #edf4ee;
+      --bg-2: #f8f6ed;
+      --card: rgba(255, 255, 255, .78);
+      --card-solid: #ffffff;
+      --card-soft: rgba(255, 255, 255, .54);
+      --text: #142219;
+      --muted: #6c7b70;
+      --subtle: #8d998f;
+      --line: rgba(30, 65, 42, .11);
+      --accent: #16985a;
+      --accent-2: #0b6d40;
+      --accent-soft: rgba(22, 152, 90, .12);
+      --sun: #f5b937;
+      --sun-soft: rgba(245, 185, 55, .18);
+      --danger: #e14848;
+      --blue: #3478f6;
+      --shadow: 0 18px 50px rgba(32, 67, 42, .10), 0 2px 8px rgba(32, 67, 42, .06);
+      --radius: 26px;
+      --radius-small: 18px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #07120c;
+        --bg-2: #0b1710;
+        --card: rgba(20, 35, 25, .80);
+        --card-solid: #142319;
+        --card-soft: rgba(24, 43, 30, .62);
+        --text: #eff8f0;
+        --muted: #9aa99e;
+        --subtle: #78877c;
+        --line: rgba(215, 242, 222, .10);
+        --accent: #36d17d;
+        --accent-2: #7ae6a8;
+        --accent-soft: rgba(54, 209, 125, .13);
+        --sun: #ffc84c;
+        --sun-soft: rgba(255, 200, 76, .14);
+        --danger: #ff6464;
+        --blue: #64a0ff;
+        --shadow: 0 20px 55px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .20);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 88% 5%, var(--sun-soft) 0, transparent 28%),
+        radial-gradient(circle at 2% 36%, var(--accent-soft) 0, transparent 31%),
+        linear-gradient(165deg, var(--bg-2), var(--bg) 52%, var(--bg));
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(52, 120, 246, .28);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: min(100%, 520px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      padding: calc(var(--safe-top) + 14px) 16px calc(94px + var(--safe-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px 15px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      width: 39px;
+      height: 39px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, #ffd967, #f2aa21);
+      box-shadow: 0 8px 20px rgba(229, 158, 24, .28), inset 0 1px rgba(255,255,255,.7);
+      color: #684200;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .brand-name { font-size: 20px; font-weight: 760; letter-spacing: -.5px; line-height: 1.05; }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      background: var(--card-soft);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+
+    .view { display: none; animation: rise .28s ease both; }
+    .view.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+
+    .intro { padding: 11px 4px 17px; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 760;
+      letter-spacing: .10em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; max-width: 420px; font-size: clamp(31px, 8.2vw, 42px); line-height: 1.02; letter-spacing: -1.65px; font-weight: 780; }
+    .intro-copy { margin: 12px 0 0; max-width: 420px; color: var(--muted); font-size: 15px; line-height: 1.47; }
+
+    .card {
+      margin-bottom: 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(24px) saturate(135%);
+      -webkit-backdrop-filter: blur(24px) saturate(135%);
+      overflow: hidden;
+    }
+    .card-body { padding: 19px; }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-title { margin: 0; font-size: 17px; font-weight: 740; letter-spacing: -.25px; }
+    .card-note { color: var(--muted); font-size: 12px; }
+    .section-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-2); font-size: 16px; }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    label, .label { display: block; margin: 0 0 7px 2px; color: var(--muted); font-size: 12px; font-weight: 690; }
+    .input-wrap { position: relative; }
+    .input, select {
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--card-soft);
+      color: var(--text);
+      padding: 0 13px;
+      font-size: 16px;
+      font-weight: 600;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color .18s, background .18s, transform .18s;
+    }
+    .input:focus, select:focus { border-color: rgba(22, 152, 90, .45); background: var(--card-solid); }
+    .input.with-unit { padding-right: 49px; }
+    .unit { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--subtle); font-size: 13px; font-weight: 650; pointer-events: none; }
+    .select-wrap::after { content: "⌄"; position: absolute; right: 14px; top: 50%; transform: translateY(-58%); color: var(--muted); pointer-events: none; }
+
+    .location-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 11px; }
+    .location-button {
+      width: 100%; min-height: 48px; margin-top: 11px; border: 0; border-radius: 15px;
+      background: var(--accent-soft); color: var(--accent-2); font-size: 14px; font-weight: 730;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .location-button:active { transform: scale(.985); }
+
+    .slider-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .slider-value { color: var(--text); font-size: 14px; font-weight: 760; }
+    input[type="range"] { width: 100%; height: 30px; margin: 0; accent-color: var(--accent); }
+    .slider-scale { display: flex; justify-content: space-between; margin-top: -2px; color: var(--subtle); font-size: 10px; }
+
+    .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .chip {
+      min-height: 39px; padding: 0 3px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--card-soft); color: var(--muted); font-size: 12px; font-weight: 720;
+    }
+    .chip.active { border-color: transparent; background: var(--accent); color: #fff; box-shadow: 0 6px 15px rgba(22, 152, 90, .24); }
+
+    details { border-top: 1px solid var(--line); }
+    summary {
+      min-height: 52px; padding: 0 19px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; list-style: none; color: var(--text); font-size: 14px; font-weight: 720;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-2); font-size: 17px; transition: transform .2s; }
+    details[open] summary::after { transform: rotate(45deg); }
+    .details-body { padding: 2px 19px 19px; }
+
+    .primary-button {
+      width: 100%; min-height: 56px; border: 0; border-radius: 18px; padding: 0 18px;
+      background: linear-gradient(145deg, var(--accent), var(--accent-2)); color: white;
+      box-shadow: 0 13px 28px rgba(12, 117, 65, .25), inset 0 1px rgba(255,255,255,.20);
+      font-size: 16px; font-weight: 760; letter-spacing: -.15px;
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      transition: transform .15s, opacity .15s;
+    }
+    .primary-button:active { transform: scale(.985); }
+    .primary-button:disabled { opacity: .65; }
+    .secondary-button {
+      min-height: 48px; border: 1px solid var(--line); border-radius: 15px; padding: 0 16px;
+      background: var(--card-soft); color: var(--text); font-size: 14px; font-weight: 720;
+    }
+    .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.38); border-top-color: #fff; border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .fine-print { margin: 11px 9px 0; color: var(--subtle); font-size: 10.5px; line-height: 1.4; text-align: center; }
+
+    .result-hero {
+      position: relative; padding: 22px 21px 20px; overflow: hidden;
+      background: linear-gradient(145deg, rgba(16, 139, 77, .96), rgba(7, 91, 50, .98)); color: white;
+      border: 0;
+    }
+    .result-hero::before { content: ""; position: absolute; width: 210px; height: 210px; right: -88px; top: -108px; border-radius: 50%; background: rgba(255, 206, 82, .19); border: 28px solid rgba(255,255,255,.055); }
+    .result-top { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .result-project { color: rgba(255,255,255,.70); font-size: 12px; font-weight: 650; }
+    .data-chip { border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 6px 9px; background: rgba(255,255,255,.10); font-size: 10px; font-weight: 700; }
+    .annual-value { position: relative; margin-top: 19px; font-size: clamp(38px, 10vw, 51px); line-height: .96; font-weight: 790; letter-spacing: -2px; }
+    .annual-unit { font-size: 15px; letter-spacing: -.15px; font-weight: 650; color: rgba(255,255,255,.78); }
+    .annual-label { position: relative; margin-top: 8px; color: rgba(255,255,255,.72); font-size: 12px; }
+    .hero-metrics { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 19px; }
+    .hero-metric { padding: 11px 10px; border-radius: 15px; background: rgba(255,255,255,.105); border: 1px solid rgba(255,255,255,.10); }
+    .hero-metric strong { display: block; font-size: 14px; letter-spacing: -.2px; }
+    .hero-metric span { display: block; margin-top: 3px; color: rgba(255,255,255,.65); font-size: 9.5px; }
+
+    .chart-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 15px; }
+    .chart-highlight { text-align: right; }
+    .chart-highlight strong { display: block; color: var(--accent-2); font-size: 15px; }
+    .chart-highlight span { color: var(--muted); font-size: 10px; }
+    .bar-chart { display: flex; align-items: stretch; gap: 4px; height: 174px; }
+    .bar-item { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border: 0; background: transparent; padding: 0; }
+    .bar-value { margin-bottom: 5px; color: var(--muted); font-size: 8px; font-weight: 680; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+    .bar-item.selected .bar-value { opacity: 1; }
+    .bar-track { width: 100%; height: 132px; border-radius: 8px 8px 5px 5px; background: var(--accent-soft); display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; min-height: 3px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, var(--sun), var(--accent)); transition: height .55s cubic-bezier(.2,.7,.2,1); }
+    .bar-label { margin-top: 6px; color: var(--subtle); font-size: 8.5px; font-weight: 680; }
+    .bar-item.selected .bar-label { color: var(--accent-2); }
+
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric-box { min-height: 92px; border: 1px solid var(--line); border-radius: 17px; background: var(--card-soft); padding: 13px; }
+    .metric-box .metric-icon { font-size: 16px; }
+    .metric-box strong { display: block; margin-top: 8px; font-size: 19px; letter-spacing: -.5px; }
+    .metric-box span { display: block; margin-top: 2px; color: var(--muted); font-size: 10.5px; }
+
+    .loss-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    .loss-ring { --p: 20; width: 82px; height: 82px; flex: 0 0 82px; border-radius: 50%; background: conic-gradient(var(--sun) calc(var(--p) * 1%), var(--accent-soft) 0); display: grid; place-items: center; }
+    .loss-ring::after { content: attr(data-label); width: 62px; height: 62px; border-radius: 50%; background: var(--card-solid); display: grid; place-items: center; color: var(--text); font-size: 14px; font-weight: 780; }
+    .tech-list { flex: 1; min-width: 0; }
+    .tech-line { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+    .tech-line:last-child { border-bottom: 0; }
+    .tech-line span { color: var(--muted); }
+    .tech-line strong { text-align: right; white-space: nowrap; }
+
+    .empty { padding: 36px 23px; text-align: center; }
+    .empty-icon { width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-2); font-size: 25px; }
+    .empty h2 { margin: 0; font-size: 19px; }
+    .empty p { margin: 8px auto 18px; max-width: 300px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    .compare-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .compare-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 13px; }
+    .compare-project { border: 1px solid var(--line); border-radius: 18px; background: var(--card-soft); padding: 14px; }
+    .compare-project .dot { width: 8px; height: 8px; display: inline-block; margin-right: 5px; border-radius: 50%; background: var(--accent); }
+    .compare-project.b .dot { background: var(--sun); }
+    .compare-project h3 { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .compare-project strong { display: block; margin-top: 10px; font-size: 20px; letter-spacing: -.5px; }
+    .compare-project span { color: var(--muted); font-size: 10px; }
+    .delta-banner { margin-top: 10px; padding: 11px 13px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-2); font-size: 12px; font-weight: 700; text-align: center; }
+    .paired-chart { display: flex; gap: 5px; align-items: flex-end; height: 160px; }
+    .paired-month { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+    .pair-bars { width: 100%; height: 132px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+    .pair-bar { width: 42%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: var(--accent); }
+    .pair-bar.b { background: var(--sun); }
+    .pair-label { margin-top: 6px; color: var(--subtle); font-size: 8px; }
+
+    .project-card { padding: 16px; }
+    .project-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .project-title { margin: 0; font-size: 16px; font-weight: 740; }
+    .project-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .project-value { text-align: right; white-space: nowrap; }
+    .project-value strong { display: block; font-size: 16px; }
+    .project-value span { color: var(--muted); font-size: 9px; }
+    .project-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .tag { padding: 6px 8px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-2); font-size: 10px; font-weight: 680; }
+    .project-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+    .load-button, .delete-button { min-height: 40px; border-radius: 12px; font-size: 12px; font-weight: 720; }
+    .load-button { border: 0; background: var(--accent); color: white; }
+    .delete-button { width: 44px; border: 1px solid rgba(225,72,72,.18); background: rgba(225,72,72,.09); color: var(--danger); }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 30;
+      width: min(100%, 520px);
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 10px calc(7px + var(--safe-bottom));
+      border-top: 1px solid var(--line);
+      background: color-mix(in srgb, var(--card-solid) 84%, transparent);
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+    }
+    .nav-button { min-height: 51px; border: 0; border-radius: 15px; background: transparent; color: var(--subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; font-weight: 680; }
+    .nav-icon { font-size: 19px; line-height: 1; }
+    .nav-button.active { color: var(--accent-2); background: var(--accent-soft); }
+
+    .toast {
+      position: fixed; z-index: 60; left: 50%; bottom: calc(91px + var(--safe-bottom)); transform: translate(-50%, 18px);
+      width: min(calc(100% - 34px), 470px); padding: 13px 15px; border: 1px solid var(--line); border-radius: 15px;
+      background: color-mix(in srgb, var(--card-solid) 94%, transparent); box-shadow: var(--shadow); color: var(--text);
+      font-size: 12px; font-weight: 650; text-align: center; opacity: 0; pointer-events: none; transition: .22s ease;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { color: var(--danger); }
+
+    @media (max-width: 390px) {
+      .app { padding-left: 13px; padding-right: 13px; }
+      .card-body { padding: 17px; }
+      .annual-value { font-size: 39px; }
+      .hero-metric { padding: 10px 7px; }
+      .hero-metric strong { font-size: 12px; }
+      .bar-chart { gap: 3px; }
+      .chips { gap: 5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">☀</div>
+        <div>
+          <div class="brand-name">SolarScope</div>
+          <div class="brand-sub">Powered by PVGIS 6</div>
+        </div>
+      </div>
+      <div class="status-pill"><span class="status-dot"></span><span>PVGIS ready</span></div>
+    </header>
+
+    <section class="view active" id="view-plan" data-view="plan">
+      <div class="intro">
+        <p class="eyebrow">Solar potential</p>
+        <h1>Know what your roof can produce.</h1>
+        <p class="intro-copy">Create a bankable first estimate from European Commission solar data, then compare and save your options.</p>
+      </div>
+
+      <form id="solar-form" novalidate>
+        <section class="card">
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2 class="card-title">Project & location</h2>
+              <div class="section-icon" aria-hidden="true">⌖</div>
+            </div>
+            <div class="field">
+              <label for="project-name">Project name</label>
+              <input class="input" id="project-name" type="text" value="Mannheim rooftop" autocomplete="off" maxlength="50">
+            </div>
+            <div class="location-grid">
+              <div class="field">
+                <label for="latitude">Latitude</label>
+                <input class="input" id="latitude" type="text" inputmode="decimal" value="49,4875" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="longitude">Longitude</label>
+                <input class="input" id="longitude" type="text" inputmode="decimal" value="8,4660" autocomplete="off">
+              </div>
+            </div>
+            <button class="location-button" id="location-button" type="button"><span aria-hidden="true">◎</span> Use my current location</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2 class="card-title">PV system</h2>
+              <div class="section-icon" aria-hidden="true">▦</div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="system-size">System size</label>
+                <div class="input-wrap"><input class="input with-unit" id="system-size" type="text" inputmode="decimal" value="8,0"><span class="unit">kWp</span></div>
+              </div>
+              <div class="field">
+                <label for="losses">System losses</label>
+                <div class="input-wrap"><input class="input with-unit" id="losses" type="text" inputmode="decimal" value="14"><span class="unit">%</span></div>
+              </div>
+            </div>
+            <div class="field">
+              <div class="slider-head"><span class="label">Roof tilt</span><span class="slider-value" id="tilt-value">30°</span></div>
+              <input id="tilt" type="range" min="0" max="90" value="30" step="1" aria-label="Roof tilt in degrees">
+              <div class="slider-scale"><span>Flat 0°</span><span>Vertical 90°</span></div>
+            </div>
+            <div class="field">
+              <div class="slider-head"><span class="label">Orientation</span><span class="slider-value" id="orientation-value">South · 180°</span></div>
+              <div class="chips" id="orientation-chips" role="group" aria-label="Quick orientation choices">
+                <button class="chip" type="button" data-angle="90">E</button>
+                <button class="chip" type="button" data-angle="135">SE</button>
+                <button class="chip active" type="button" data-angle="180">S</button>
+                <button class="chip" type="button" data-angle="225">SW</button>
+                <button class="chip" type="button" data-angle="270">W</button>
+              </div>
+              <input id="orientation" type="range" min="0" max="360" value="180" step="1" aria-label="Orientation in degrees">
+              <div class="slider-scale"><span>North 0°</span><span>South 180°</span><span>North 360°</span></div>
+            </div>
+          </div>
+          <details>
+            <summary>Technical options</summary>
+            <div class="details-body">
+              <div class="field">
+                <label for="module-type">PV module and mounting</label>
+                <div class="input-wrap select-wrap">
+                  <select id="module-type">
+                    <option value="cSi:Free standing 2025">Crystalline silicon · ventilated</option>
+                    <option value="cSi:Integrated 2025">Crystalline silicon · building-integrated</option>
+                    <option value="CIS:Free standing">CIS · ventilated</option>
+                    <option value="CdTe:Free standing">CdTe · ventilated</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="data-source">Solar dataset</label>
+                <div class="input-wrap select-wrap">
+                  <select id="data-source">
+                    <option value="auto">Automatic · best available</option>
+                    <option value="SARAH-3">SARAH-3 satellite</option>
+                    <option value="ERA5">ERA5 reanalysis</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2 class="card-title">Financial assumptions</h2>
+              <div class="section-icon" aria-hidden="true">€</div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="system-cost">System cost</label>
+                <div class="input-wrap"><input class="input with-unit" id="system-cost" type="text" inputmode="decimal" value="12000"><span class="unit">€</span></div>
+              </div>
+              <div class="field">
+                <label for="electricity-price">Electricity price</label>
+                <div class="input-wrap"><input class="input with-unit" id="electricity-price" type="text" inputmode="decimal" value="0,35"><span class="unit">€/kWh</span></div>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="self-consumption">Self-consumption</label>
+                <div class="input-wrap"><input class="input with-unit" id="self-consumption" type="text" inputmode="decimal" value="35"><span class="unit">%</span></div>
+              </div>
+              <div class="field">
+                <label for="feed-in">Feed-in tariff</label>
+                <div class="input-wrap"><input class="input with-unit" id="feed-in" type="text" inputmode="decimal" value="0,0786"><span class="unit">€/kWh</span></div>
+              </div>
+            </div>
+          </div>
+          <details>
+            <summary>Long-term assumptions</summary>
+            <div class="details-body">
+              <div class="field-row">
+                <div class="field">
+                  <label for="degradation">Annual degradation</label>
+                  <div class="input-wrap"><input class="input with-unit" id="degradation" type="text" inputmode="decimal" value="0,5"><span class="unit">%</span></div>
+                </div>
+                <div class="field">
+                  <label for="price-increase">Price increase</label>
+                  <div class="input-wrap"><input class="input with-unit" id="price-increase" type="text" inputmode="decimal" value="2,0"><span class="unit">%</span></div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <button class="primary-button" id="calculate-button" type="submit"><span aria-hidden="true">✦</span><span>Calculate solar potential</span></button>
+        <p class="fine-print">New calculations require internet access. Results are estimates based on historical PVGIS data and are not an installation guarantee.</p>
+      </form>
+    </section>
+
+    <section class="view" id="view-results" data-view="results">
+      <div id="results-empty" class="card empty">
+        <div class="empty-icon" aria-hidden="true">☀</div>
+        <h2>No calculation yet</h2>
+        <p>Enter a location and PV configuration to create your first solar estimate.</p>
+        <button class="secondary-button" type="button" data-go="plan">Open calculator</button>
+      </div>
+      <div id="results-content" hidden>
+        <section class="card result-hero">
+          <div class="result-top">
+            <div class="result-project" id="result-project">Project</div>
+            <div class="data-chip" id="result-source">PVGIS 6 · SARAH-3</div>
+          </div>
+          <div class="annual-value"><span id="annual-energy">—</span> <span class="annual-unit">kWh/year</span></div>
+          <div class="annual-label">Long-term average PV production</div>
+          <div class="hero-metrics">
+            <div class="hero-metric"><strong id="specific-yield">—</strong><span>kWh/kWp</span></div>
+            <div class="hero-metric"><strong id="year-one-value">—</strong><span>year-one benefit</span></div>
+            <div class="hero-metric"><strong id="payback-value">—</strong><span>payback</span></div>
+          </div>
+        </section>
+
+        <section class="card"><div class="card-body">
+          <div class="chart-head">
+            <div><p class="eyebrow">Production profile</p><h2 class="card-title">Monthly energy</h2></div>
+            <div class="chart-highlight"><strong id="month-highlight-value">—</strong><span id="month-highlight-label">Tap a month</span></div>
+          </div>
+          <div class="bar-chart" id="monthly-chart" aria-label="Monthly PV production chart"></div>
+        </div></section>
+
+        <section class="card"><div class="card-body">
+          <div class="card-title-row"><h2 class="card-title">Financial outlook</h2><span class="card-note">25 years</span></div>
+          <div class="metric-grid">
+            <div class="metric-box"><span class="metric-icon" aria-hidden="true">↗</span><strong id="financial-year-one">—</strong><span>Estimated benefit in year 1</span></div>
+            <div class="metric-box"><span class="metric-icon" aria-hidden="true">◷</span><strong id="financial-payback">—</strong><span>Simple payback period</span></div>
+            <div class="metric-box"><span class="metric-icon" aria-hidden="true">Σ</span><strong id="financial-total">—</strong><span>Gross benefit over 25 years</span></div>
+            <div class="metric-box"><span class="metric-icon" aria-hidden="true">＋</span><strong id="financial-profit">—</strong><span>Benefit minus system cost</span></div>
+          </div>
+        </div></section>
+
+        <section class="card"><div class="card-body">
+          <div class="card-title-row"><h2 class="card-title">Technical summary</h2><span class="card-note">PVGIS model</span></div>
+          <div class="loss-row">
+            <div class="loss-ring" id="loss-ring" data-label="—"></div>
+            <div class="tech-list">
+              <div class="tech-line"><span>In-plane irradiation</span><strong id="irradiation-value">—</strong></div>
+              <div class="tech-line"><span>Year-to-year variation</span><strong id="variation-value">—</strong></div>
+              <div class="tech-line"><span>Average temperature</span><strong id="temperature-value">—</strong></div>
+              <div class="tech-line"><span>Dataset period</span><strong>2014–2024</strong></div>
+            </div>
+          </div>
+        </div></section>
+
+        <div class="button-row">
+          <button class="secondary-button" type="button" data-go="plan">Edit inputs</button>
+          <button class="primary-button" id="save-project-button" type="button">Save project</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-compare" data-view="compare">
+      <div class="intro"><p class="eyebrow">Side by side</p><h1>Compare your options.</h1><p class="intro-copy">See how roof direction, size and assumptions change output and value.</p></div>
+      <div id="compare-empty" class="card empty">
+        <div class="empty-icon" aria-hidden="true">⇄</div>
+        <h2>Save two projects first</h2>
+        <p>Calculate and save at least two configurations to compare them here.</p>
+        <button class="secondary-button" type="button" data-go="plan">Create a project</button>
+      </div>
+      <div id="compare-content" hidden>
+        <section class="card"><div class="card-body">
+          <div class="card-title-row"><h2 class="card-title">Choose projects</h2><span class="card-note">A vs B</span></div>
+          <div class="compare-selects">
+            <div class="input-wrap select-wrap"><select id="compare-a" aria-label="First project"></select></div>
+            <div class="input-wrap select-wrap"><select id="compare-b" aria-label="Second project"></select></div>
+          </div>
+          <div id="compare-summary" class="compare-summary"></div>
+          <div id="compare-delta" class="delta-banner"></div>
+        </div></section>
+        <section class="card"><div class="card-body">
+          <div class="card-title-row"><h2 class="card-title">Monthly production</h2><span class="card-note">kWh</span></div>
+          <div class="paired-chart" id="paired-chart" aria-label="Monthly comparison chart"></div>
+        </div></section>
+        <section class="card"><div class="card-body">
+          <div class="card-title-row"><h2 class="card-title">Configuration</h2><span class="card-note">Key differences</span></div>
+          <div class="tech-list" id="compare-details"></div>
+        </div></section>
+      </div>
+    </section>
+
+    <section class="view" id="view-projects" data-view="projects">
+      <div class="intro"><p class="eyebrow">On this iPhone</p><h1>Your saved projects.</h1><p class="intro-copy">Results stay on this device so you can reopen them without calling PVGIS again.</p></div>
+      <div id="projects-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="App navigation">
+    <button class="nav-button active" type="button" data-tab="plan"><span class="nav-icon" aria-hidden="true">⌂</span><span>Plan</span></button>
+    <button class="nav-button" type="button" data-tab="results"><span class="nav-icon" aria-hidden="true">▥</span><span>Results</span></button>
+    <button class="nav-button" type="button" data-tab="compare"><span class="nav-icon" aria-hidden="true">⇄</span><span>Compare</span></button>
+    <button class="nav-button" type="button" data-tab="projects"><span class="nav-icon" aria-hidden="true">▤</span><span>Projects</span></button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const API_BASE = 'https://photovoltaic-geographic-information-system.ec.europa.eu/api/v6';
+      const PROJECT_KEY = 'solarscope.projects.v1';
+      const DRAFT_KEY = 'solarscope.draft.v1';
+      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const ORIENTATIONS = { 0:'North', 45:'Northeast', 90:'East', 135:'Southeast', 180:'South', 225:'Southwest', 270:'West', 315:'Northwest', 360:'North' };
+      const form = document.getElementById('solar-form');
+      const calculateButton = document.getElementById('calculate-button');
+      const toast = document.getElementById('toast');
+      let current = null;
+      let toastTimer = null;
+      let projects = loadProjects();
+      const sourceCache = new Map();
+
+      const $ = (id) => document.getElementById(id);
+      const parseNumber = (value) => Number(String(value).trim().replace(/\s/g, '').replace(',', '.'));
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+      const locale = navigator.language || 'en-GB';
+      const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+      const decimalFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+      const euroFormat = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+      function showToast(message, error = false) {
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.toggle('error', error);
+        toast.classList.add('show');
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+      }
+
+      function loadProjects() {
+        try {
+          const data = JSON.parse(localStorage.getItem(PROJECT_KEY) || '[]');
+          return Array.isArray(data) ? data : [];
+        } catch (_) { return []; }
+      }
+
+      function persistProjects() {
+        localStorage.setItem(PROJECT_KEY, JSON.stringify(projects.slice(0, 30)));
+      }
+
+      function saveDraft() {
+        try { localStorage.setItem(DRAFT_KEY, JSON.stringify(readInputs(false))); } catch (_) {}
+      }
+
+      function restoreDraft() {
+        try {
+          const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+          if (draft) fillInputs(draft);
+        } catch (_) {}
+      }
+
+      function orientationName(angle) {
+        const normalized = ((Number(angle) % 360) + 360) % 360;
+        const key = Math.round(normalized / 45) * 45;
+        return ORIENTATIONS[key === 360 ? 0 : key] || `${normalized}°`;
+      }
+
+      function updateSliders() {
+        const tilt = Number($('tilt').value);
+        const orientation = Number($('orientation').value);
+        $('tilt-value').textContent = `${tilt}°`;
+        $('orientation-value').textContent = `${orientationName(orientation)} · ${orientation}°`;
+        document.querySelectorAll('.chip[data-angle]').forEach(chip => chip.classList.toggle('active', Number(chip.dataset.angle) === orientation));
+      }
+
+      function readInputs(validate = true) {
+        const input = {
+          name: $('project-name').value.trim() || 'Untitled solar project',
+          latitude: parseNumber($('latitude').value),
+          longitude: parseNumber($('longitude').value),
+          peakPower: parseNumber($('system-size').value),
+          losses: parseNumber($('losses').value),
+          tilt: Number($('tilt').value),
+          orientation: Number($('orientation').value),
+          moduleType: $('module-type').value,
+          requestedSource: $('data-source').value,
+          systemCost: parseNumber($('system-cost').value),
+          electricityPrice: parseNumber($('electricity-price').value),
+          selfConsumption: parseNumber($('self-consumption').value),
+          feedIn: parseNumber($('feed-in').value),
+          degradation: parseNumber($('degradation').value),
+          priceIncrease: parseNumber($('price-increase').value)
+        };
+        if (!validate) return input;
+        const checks = [
+          [Number.isFinite(input.latitude) && input.latitude >= -60 && input.latitude <= 75, 'PVGIS 6 currently covers latitudes from 60°S to 75°N.'],
+          [Number.isFinite(input.longitude) && input.longitude >= -180 && input.longitude <= 180, 'Enter a longitude between −180 and 180.'],
+          [Number.isFinite(input.peakPower) && input.peakPower > 0 && input.peakPower <= 100000, 'Enter a valid PV system size.'],
+          [Number.isFinite(input.losses) && input.losses >= 0 && input.losses < 100, 'System losses must be between 0% and 99%.'],
+          [Number.isFinite(input.systemCost) && input.systemCost >= 0, 'Enter a valid system cost.'],
+          [Number.isFinite(input.electricityPrice) && input.electricityPrice >= 0, 'Enter a valid electricity price.'],
+          [Number.isFinite(input.selfConsumption) && input.selfConsumption >= 0 && input.selfConsumption <= 100, 'Self-consumption must be between 0% and 100%.'],
+          [Number.isFinite(input.feedIn) && input.feedIn >= 0, 'Enter a valid feed-in tariff.'],
+          [Number.isFinite(input.degradation) && input.degradation >= 0 && input.degradation < 10, 'Enter a realistic degradation rate.'],
+          [Number.isFinite(input.priceIncrease) && input.priceIncrease > -20 && input.priceIncrease < 30, 'Enter a valid electricity-price change.']
+        ];
+        const failed = checks.find(([ok]) => !ok);
+        if (failed) throw new Error(failed[1]);
+        return input;
+      }
+
+      function fillInputs(input) {
+        if (!input) return;
+        $('project-name').value = input.name ?? 'Solar project';
+        $('latitude').value = String(input.latitude ?? 49.4875).replace('.', ',');
+        $('longitude').value = String(input.longitude ?? 8.466).replace('.', ',');
+        $('system-size').value = String(input.peakPower ?? 8).replace('.', ',');
+        $('losses').value = String(input.losses ?? 14).replace('.', ',');
+        $('tilt').value = input.tilt ?? 30;
+        $('orientation').value = input.orientation ?? 180;
+        $('module-type').value = input.moduleType || 'cSi:Free standing 2025';
+        $('data-source').value = input.requestedSource || 'auto';
+        $('system-cost').value = String(input.systemCost ?? 12000).replace('.', ',');
+        $('electricity-price').value = String(input.electricityPrice ?? .35).replace('.', ',');
+        $('self-consumption').value = String(input.selfConsumption ?? 35).replace('.', ',');
+        $('feed-in').value = String(input.feedIn ?? .0786).replace('.', ',');
+        $('degradation').value = String(input.degradation ?? .5).replace('.', ',');
+        $('price-increase').value = String(input.priceIncrease ?? 2).replace('.', ',');
+        updateSliders();
+      }
+
+      async function fetchJSON(url, retries = 1) {
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 45000);
+          try {
+            const response = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+            clearTimeout(timer);
+            if (response.status === 429 && attempt < retries) {
+              await new Promise(resolve => setTimeout(resolve, 1800));
+              continue;
+            }
+            let data = null;
+            try { data = await response.json(); } catch (_) {}
+            if (!response.ok) {
+              const detail = Array.isArray(data?.detail) ? data.detail.map(item => item.msg).join(' ') : data?.detail;
+              throw new Error(response.status === 429 ? 'PVGIS has reached its request limit. Please wait about a minute.' : (detail || `PVGIS request failed (${response.status}).`));
+            }
+            return data;
+          } catch (error) {
+            clearTimeout(timer);
+            if (error.name === 'AbortError') throw new Error('The PVGIS calculation took too long. Please try again.');
+            if (attempt === retries || !String(error.message).includes('fetch')) throw error;
+          }
+        }
+        throw new Error('Could not reach PVGIS. Check your internet connection.');
+      }
+
+      async function resolveSource(input) {
+        if (input.requestedSource !== 'auto') return input.requestedSource;
+        const cacheKey = `${input.latitude.toFixed(2)},${input.longitude.toFixed(2)}`;
+        if (sourceCache.has(cacheKey)) return sourceCache.get(cacheKey);
+        try {
+          const url = new URL(`${API_BASE}/coverage/available-sources-in-selected-location`);
+          url.searchParams.set('latitude', input.latitude);
+          url.searchParams.set('longitude', input.longitude);
+          const data = await fetchJSON(url, 0);
+          const sources = data?.irradiance_sources || [];
+          const source = sources.includes('SARAH-3') ? 'SARAH-3' : (sources.includes('ERA5') ? 'ERA5' : sources[0]);
+          if (!source) throw new Error('No PVGIS dataset covers this location.');
+          sourceCache.set(cacheKey, source);
+          return source;
+        } catch (_) {
+          return 'ERA5';
+        }
+      }
+
+      async function calculatePVGIS(input) {
+        const source = await resolveSource(input);
+        const url = new URL(`${API_BASE}/performance/broadband`);
+        const params = {
+          latitude: input.latitude,
+          longitude: input.longitude,
+          surface_orientation: input.orientation,
+          surface_tilt: input.tilt,
+          start_time: '2014-01-01 00:00:00',
+          end_time: '2024-12-31 23:59:59',
+          frequency: 'Hourly',
+          irradiance_source: source,
+          photovoltaic_module: input.moduleType,
+          system_efficiency: clamp(1 - input.losses / 100, .01, 1),
+          'peak-power': input.peakPower,
+          angle_output_units: 'Degrees',
+          analysis: 'Advanced',
+          statistics: 'true',
+          groupby: 'Monthly',
+          metadata: 'false',
+          quick_response_code: 'None'
+        };
+        Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+        const data = await fetchJSON(url, 1);
+        const perf = data?.photovoltaic_performance;
+        const stats = data?.statistics;
+        const monthly = stats?.monthly_energy_summary?.value;
+        if (!perf || !Array.isArray(monthly) || monthly.length !== 12) throw new Error('PVGIS returned an unexpected response. Please try again later.');
+        const annual = Number(stats.yearly_average_energy?.value);
+        return {
+          source,
+          annual,
+          monthly: monthly.map(Number),
+          irradiation: Number(stats.yearly_average_global_inclined_irradiance_before_reflectivity?.value),
+          variability: Number(stats.year_to_year_energy_variability?.value),
+          averageTemperature: Number(stats.average_temperature?.value),
+          totalLoss: Math.abs(Number(perf.effect_percentage)),
+          elevation: Number(perf.elevation?.value),
+          calculatedAt: new Date().toISOString()
+        };
+      }
+
+      function calculateFinance(annual, input) {
+        const selfFraction = input.selfConsumption / 100;
+        let total = 0;
+        let cumulative = 0;
+        let payback = null;
+        let previous = 0;
+        let yearOne = 0;
+        for (let year = 0; year < 25; year++) {
+          const energy = annual * Math.pow(1 - input.degradation / 100, year);
+          const price = input.electricityPrice * Math.pow(1 + input.priceIncrease / 100, year);
+          const benefit = energy * selfFraction * price + energy * (1 - selfFraction) * input.feedIn;
+          if (year === 0) yearOne = benefit;
+          previous = cumulative;
+          cumulative += benefit;
+          total += benefit;
+          if (payback === null && cumulative >= input.systemCost && benefit > 0) payback = year + (input.systemCost - previous) / benefit;
+        }
+        return { yearOne, payback, total, profit: total - input.systemCost };
+      }
+
+      function setLoading(loading) {
+        calculateButton.disabled = loading;
+        calculateButton.innerHTML = loading ? '<span class="spinner"></span><span>Calculating with PVGIS…</span>' : '<span aria-hidden="true">✦</span><span>Calculate solar potential</span>';
+      }
+
+      function showView(name) {
+        document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.dataset.view === name));
+        document.querySelectorAll('.nav-button').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
+        if (name === 'projects') renderProjects();
+        if (name === 'compare') renderCompare();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderResults(record) {
+        current = record;
+        $('results-empty').hidden = true;
+        $('results-content').hidden = false;
+        const { input, result, finance } = record;
+        $('result-project').textContent = input.name;
+        $('result-source').textContent = `PVGIS 6 · ${result.source}`;
+        $('annual-energy').textContent = numberFormat.format(result.annual);
+        $('specific-yield').textContent = numberFormat.format(result.annual / input.peakPower);
+        $('year-one-value').textContent = euroFormat.format(finance.yearOne);
+        $('payback-value').textContent = finance.payback ? `${decimalFormat.format(finance.payback)} y` : '—';
+        $('financial-year-one').textContent = euroFormat.format(finance.yearOne);
+        $('financial-payback').textContent = finance.payback ? `${decimalFormat.format(finance.payback)} years` : 'Beyond 25 y';
+        $('financial-total').textContent = euroFormat.format(finance.total);
+        $('financial-profit').textContent = euroFormat.format(finance.profit);
+        $('irradiation-value').textContent = `${numberFormat.format(result.irradiation)} kWh/m²/y`;
+        $('variation-value').textContent = `${numberFormat.format(result.variability)} kWh/y`;
+        $('temperature-value').textContent = `${decimalFormat.format(result.averageTemperature)} °C`;
+        const loss = clamp(result.totalLoss, 0, 100);
+        $('loss-ring').style.setProperty('--p', loss);
+        $('loss-ring').dataset.label = `${decimalFormat.format(loss)}%`;
+        renderMonthlyChart(result.monthly);
+      }
+
+      function renderMonthlyChart(values) {
+        const chart = $('monthly-chart');
+        const max = Math.max(...values, 1);
+        const best = values.indexOf(max);
+        chart.innerHTML = values.map((value, index) => `
+          <button class="bar-item ${index === best ? 'selected' : ''}" type="button" data-month="${index}" aria-label="${MONTHS[index]}: ${numberFormat.format(value)} kilowatt-hours">
+            <span class="bar-value">${numberFormat.format(value)}</span>
+            <span class="bar-track"><span class="bar-fill" style="height:${Math.max(2, value / max * 100)}%"></span></span>
+            <span class="bar-label">${MONTHS[index].slice(0,1)}</span>
+          </button>`).join('');
+        const selectMonth = (index) => {
+          chart.querySelectorAll('.bar-item').forEach((item, i) => item.classList.toggle('selected', i === index));
+          $('month-highlight-value').textContent = `${numberFormat.format(values[index])} kWh`;
+          $('month-highlight-label').textContent = `${MONTHS[index]} average`;
+        };
+        chart.querySelectorAll('.bar-item').forEach(item => item.addEventListener('click', () => selectMonth(Number(item.dataset.month))));
+        selectMonth(best);
+      }
+
+      function saveCurrent() {
+        if (!current) return showToast('Calculate a project before saving it.', true);
+        const saved = { ...current, id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, savedAt: new Date().toISOString() };
+        projects.unshift(saved);
+        persistProjects();
+        showToast(`${saved.input.name} saved on this device.`);
+        renderProjects();
+        renderCompare();
+      }
+
+      function renderProjects() {
+        const list = $('projects-list');
+        if (!projects.length) {
+          list.innerHTML = `<div class="card empty"><div class="empty-icon" aria-hidden="true">▤</div><h2>No saved projects</h2><p>Your completed solar estimates will appear here.</p><button class="secondary-button" type="button" data-go="plan">Create your first project</button></div>`;
+          list.querySelector('[data-go]').addEventListener('click', () => showView('plan'));
+          return;
+        }
+        list.innerHTML = projects.map(project => `
+          <article class="card project-card" data-id="${project.id}">
+            <div class="project-head">
+              <div><h2 class="project-title"></h2><div class="project-meta"></div></div>
+              <div class="project-value"><strong>${numberFormat.format(project.result.annual)} kWh</strong><span>per year</span></div>
+            </div>
+            <div class="project-tags"><span class="tag">${decimalFormat.format(project.input.peakPower)} kWp</span><span class="tag">${project.input.tilt}° tilt</span><span class="tag">${orientationName(project.input.orientation)}</span><span class="tag">${project.result.source}</span></div>
+            <div class="project-actions"><button class="load-button" type="button">Open project</button><button class="delete-button" type="button" aria-label="Delete project">×</button></div>
+          </article>`).join('');
+        list.querySelectorAll('.project-card').forEach(card => {
+          const project = projects.find(item => item.id === card.dataset.id);
+          card.querySelector('.project-title').textContent = project.input.name;
+          card.querySelector('.project-meta').textContent = `Saved ${new Date(project.savedAt).toLocaleDateString(locale)}`;
+          card.querySelector('.load-button').addEventListener('click', () => {
+            fillInputs(project.input);
+            renderResults(project);
+            showView('results');
+          });
+          card.querySelector('.delete-button').addEventListener('click', () => {
+            if (!confirm(`Delete “${project.input.name}”?`)) return;
+            projects = projects.filter(item => item.id !== project.id);
+            persistProjects();
+            renderProjects();
+            renderCompare();
+            showToast('Project deleted.');
+          });
+        });
+      }
+
+      function renderCompare() {
+        const enough = projects.length >= 2;
+        $('compare-empty').hidden = enough;
+        $('compare-content').hidden = !enough;
+        if (!enough) return;
+        const selectA = $('compare-a');
+        const selectB = $('compare-b');
+        const previousA = selectA.value;
+        const previousB = selectB.value;
+        const options = projects.map(project => `<option value="${project.id}"></option>`).join('');
+        selectA.innerHTML = options;
+        selectB.innerHTML = options;
+        projects.forEach((project, index) => {
+          selectA.options[index].textContent = project.input.name;
+          selectB.options[index].textContent = project.input.name;
+        });
+        selectA.value = projects.some(p => p.id === previousA) ? previousA : projects[0].id;
+        selectB.value = projects.some(p => p.id === previousB && p.id !== selectA.value) ? previousB : projects[1].id;
+        updateComparison();
+      }
+
+      function updateComparison(changed) {
+        if (projects.length < 2) return;
+        const aSelect = $('compare-a');
+        const bSelect = $('compare-b');
+        if (aSelect.value === bSelect.value) {
+          const alternative = projects.find(p => p.id !== (changed === 'a' ? aSelect.value : bSelect.value));
+          if (alternative) (changed === 'a' ? bSelect : aSelect).value = alternative.id;
+        }
+        const a = projects.find(p => p.id === aSelect.value);
+        const b = projects.find(p => p.id === bSelect.value);
+        if (!a || !b) return;
+        const summary = $('compare-summary');
+        summary.innerHTML = `
+          <article class="compare-project"><h3><span class="dot"></span></h3><strong>${numberFormat.format(a.result.annual)}</strong><span>kWh/year · ${euroFormat.format(a.finance.yearOne)}/y</span></article>
+          <article class="compare-project b"><h3><span class="dot"></span></h3><strong>${numberFormat.format(b.result.annual)}</strong><span>kWh/year · ${euroFormat.format(b.finance.yearOne)}/y</span></article>`;
+        summary.children[0].querySelector('h3').append(document.createTextNode(a.input.name));
+        summary.children[1].querySelector('h3').append(document.createTextNode(b.input.name));
+        const delta = b.result.annual - a.result.annual;
+        const pct = a.result.annual ? delta / a.result.annual * 100 : 0;
+        $('compare-delta').textContent = `${b.input.name} produces ${delta >= 0 ? '+' : '−'}${numberFormat.format(Math.abs(delta))} kWh/year (${delta >= 0 ? '+' : '−'}${decimalFormat.format(Math.abs(pct))}%) versus ${a.input.name}.`;
+        const max = Math.max(...a.result.monthly, ...b.result.monthly, 1);
+        $('paired-chart').innerHTML = MONTHS.map((month, index) => `<div class="paired-month"><div class="pair-bars"><span class="pair-bar" style="height:${Math.max(2,a.result.monthly[index]/max*100)}%"></span><span class="pair-bar b" style="height:${Math.max(2,b.result.monthly[index]/max*100)}%"></span></div><span class="pair-label">${month.slice(0,1)}</span></div>`).join('');
+        const detailRows = [
+          ['System size', `${decimalFormat.format(a.input.peakPower)} kWp`, `${decimalFormat.format(b.input.peakPower)} kWp`],
+          ['Tilt', `${a.input.tilt}°`, `${b.input.tilt}°`],
+          ['Orientation', orientationName(a.input.orientation), orientationName(b.input.orientation)],
+          ['Specific yield', `${numberFormat.format(a.result.annual/a.input.peakPower)} kWh/kWp`, `${numberFormat.format(b.result.annual/b.input.peakPower)} kWh/kWp`],
+          ['Payback', a.finance.payback ? `${decimalFormat.format(a.finance.payback)} y` : 'Beyond 25 y', b.finance.payback ? `${decimalFormat.format(b.finance.payback)} y` : 'Beyond 25 y']
+        ];
+        $('compare-details').innerHTML = detailRows.map(([label, av, bv]) => `<div class="tech-line"><span>${label}</span><strong>${av} · ${bv}</strong></div>`).join('');
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const input = readInputs(true);
+          saveDraft();
+          setLoading(true);
+          const result = await calculatePVGIS(input);
+          const finance = calculateFinance(result.annual, input);
+          const record = { input, result, finance };
+          renderResults(record);
+          showView('results');
+          showToast('Solar potential calculated with PVGIS 6.');
+        } catch (error) {
+          showToast(error.message || 'The calculation could not be completed.', true);
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      $('location-button').addEventListener('click', () => {
+        if (!navigator.geolocation) return showToast('Location is not available in this browser.', true);
+        const button = $('location-button');
+        const original = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner" style="border-color:rgba(22,152,90,.2);border-top-color:var(--accent)"></span> Locating…';
+        navigator.geolocation.getCurrentPosition(position => {
+          $('latitude').value = position.coords.latitude.toFixed(5).replace('.', ',');
+          $('longitude').value = position.coords.longitude.toFixed(5).replace('.', ',');
+          $('project-name').value = 'My rooftop';
+          button.disabled = false;
+          button.innerHTML = original;
+          saveDraft();
+          showToast('Current coordinates added.');
+        }, error => {
+          button.disabled = false;
+          button.innerHTML = original;
+          showToast(error.code === 1 ? 'Allow location access in Safari settings to use this feature.' : 'Your location could not be determined.', true);
+        }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+      });
+
+      $('tilt').addEventListener('input', updateSliders);
+      $('orientation').addEventListener('input', updateSliders);
+      $('orientation-chips').addEventListener('click', event => {
+        const chip = event.target.closest('[data-angle]');
+        if (!chip) return;
+        $('orientation').value = chip.dataset.angle;
+        updateSliders();
+      });
+      form.addEventListener('change', saveDraft);
+      $('save-project-button').addEventListener('click', saveCurrent);
+      $('compare-a').addEventListener('change', () => updateComparison('a'));
+      $('compare-b').addEventListener('change', () => updateComparison('b'));
+      document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => showView(button.dataset.tab)));
+      document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
+
+      restoreDraft();
+      updateSliders();
+      renderProjects();
+      renderCompare();
+    })();
+  </script>
+</body>
+</html>
