@@ -525,6 +525,16 @@
       line-height: 1.38;
     }
     .privacy-note strong { color: var(--text); }
+    .privacy-inline-link {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--accent-2);
+      font: inherit;
+      font-weight: 730;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
     .privacy-card { margin-top: 16px; }
     .privacy-summary {
       display: flex;
@@ -855,7 +865,7 @@
                 <button class="search-button" id="location-search-button" type="button">Find</button>
               </div>
               <div class="location-results" id="location-results" hidden aria-label="Location matches"></div>
-              <p class="privacy-note"><strong>Privacy:</strong> Your search text is sent to Open-Meteo to find matching coordinates.</p>
+              <p class="privacy-note">Location search by Open-Meteo · <button class="privacy-inline-link" id="location-privacy-link" type="button">Privacy</button></p>
             </div>
             <div class="location-grid">
               <div class="field">
@@ -868,7 +878,7 @@
               </div>
             </div>
             <button class="location-button" id="location-button" type="button"><span aria-hidden="true">◎</span> Use my current location</button>
-            <p class="privacy-note">Safari will ask permission first. Your precise coordinates stay on this device until you request a PVGIS calculation.</p>
+            <p class="privacy-note">Coordinates are shared with PVGIS only when you calculate.</p>
           </div>
         </section>
 
@@ -2546,6 +2556,10 @@
       $('result-scope').addEventListener('change', () => { if (current) renderResultScope(current, $('result-scope').value); });
       document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => showView(button.dataset.tab)));
       document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showView(button.dataset.go)));
+      $('location-privacy-link').addEventListener('click', () => {
+        showView('projects');
+        requestAnimationFrame(() => $('privacy-data').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      });
       $('delete-local-data').addEventListener('click', () => {
         const confirmed = window.confirm('Delete all projects and preferences stored by Solnivo on this device? This cannot be undone.');
         if (!confirmed) return;
